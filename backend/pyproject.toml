@@ -1,0 +1,38 @@
+[project]
+name = "hawasaathi-backend"
+version = "1.0.0"
+description = "HawaSaathi AI-Powered Urban Air Quality Companion API"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "D",
+    "S",
+    "C90",
+]
+ignore = [
+    "E501",
+    "S101",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+force-sort-within-sections = true

@@ -1,8 +1,21 @@
 """Models for air quality observations, forecasts, locations, and smart alerts."""
 
 from typing import List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.security import (
+    CITY_NAME_MAX_LENGTH,
+    MAX_LATITUDE,
+    MAX_LONGITUDE,
+    MIN_LATITUDE,
+    MIN_LONGITUDE,
+    sanitize_text,
+    validate_latitude,
+    validate_longitude,
+)
+
+COUNTRY_CODE_MAX_LENGTH = 10
+TIMEZONE_MAX_LENGTH = 64
 
 AqiCategoryName = Literal[
     "Good",
@@ -26,14 +39,57 @@ DataSourceType = Literal[
 class LocationResult(BaseModel):
     """Geocoded location entry."""
 
-    name: str
-    state: Optional[str] = None
-    country: str = "India"
-    country_code: Optional[str] = "IN"
-    latitude: float = Field(..., ge=-90.0, le=90.0)
-    longitude: float = Field(..., ge=-180.0, le=180.0)
-    timezone: Optional[str] = "Asia/Kolkata"
+    name: str = Field(..., min_length=1, max_length=CITY_NAME_MAX_LENGTH)
+    state: Optional[str] = Field(default=None, max_length=CITY_NAME_MAX_LENGTH)
+    country: str = Field(default="India", max_length=CITY_NAME_MAX_LENGTH)
+    country_code: Optional[str] = Field(default="IN", max_length=COUNTRY_CODE_MAX_LENGTH)
+    latitude: float = Field(..., ge=MIN_LATITUDE, le=MAX_LATITUDE, allow_inf_nan=False)
+    longitude: float = Field(..., ge=MIN_LONGITUDE, le=MAX_LONGITUDE, allow_inf_nan=False)
+    timezone: Optional[str] = Field(default="Asia/Kolkata", max_length=TIMEZONE_MAX_LENGTH)
     population: Optional[int] = None
+
+    @field_validator("name", "state", "country", "country_code", "timezone", mode="before")
+    @classmethod
+    def _clean_text_fields(cls, value: Optional[str]) -> Optional[str]:
+        """Sanitize location string fields against control chars and markup tags.
+
+        Args:
+            value: Raw field value before Pydantic type coercion.
+
+        Returns:
+            Sanitized string value or ``None`` when omitted.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            return value
+        return sanitize_text(value, max_length=CITY_NAME_MAX_LENGTH, strip_html_tags=True)
+
+    @field_validator("latitude")
+    @classmethod
+    def _check_lat(cls, value: float) -> float:
+        """Validate latitude finiteness and bounds.
+
+        Args:
+            value: Candidate latitude value.
+
+        Returns:
+            Validated latitude float.
+        """
+        return validate_latitude(value)
+
+    @field_validator("longitude")
+    @classmethod
+    def _check_lon(cls, value: float) -> float:
+        """Validate longitude finiteness and bounds.
+
+        Args:
+            value: Candidate longitude value.
+
+        Returns:
+            Validated longitude float.
+        """
+        return validate_longitude(value)
 
 
 class PollutantReadings(BaseModel):
@@ -138,4 +194,3 @@ class AirQualitySnapshot(BaseModel):
     provenance: DataProvenance
     best_outdoor_window: Optional[str] = None
     peak_pollution_window: Optional[str] = None
-

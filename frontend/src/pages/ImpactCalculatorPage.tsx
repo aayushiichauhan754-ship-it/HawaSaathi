@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Calculator, Info, Leaf } from "lucide-react";
 import { api } from "../services/api";
@@ -10,7 +10,72 @@ import type {
 import { ErrorState } from "../components/common/ErrorState";
 import { LoadingCard } from "../components/common/LoadingCard";
 
-const COMMUTE_OPTIONS: Array<{ value: CommuteChoice; label: string }> = [
+/** Default round-trip daily commute distance in kilometers. */
+const DEFAULT_ROUND_TRIP_KM = 20;
+
+/** Minimum round-trip commute distance input in kilometers. */
+const MIN_COMMUTE_KM = 0;
+
+/** Maximum round-trip commute distance input in kilometers. */
+const MAX_COMMUTE_KM = 200;
+
+/** Default daily household electricity savings in kWh. */
+const DEFAULT_ELECTRICITY_SAVED_KWH = 2.0;
+
+/** Minimum daily household electricity savings in kWh. */
+const MIN_ELECTRICITY_SAVED_KWH = 0;
+
+/** Maximum daily household electricity savings in kWh. */
+const MAX_ELECTRICITY_SAVED_KWH = 50;
+
+/** Default weekly organic waste diverted from open burning in kilograms. */
+const DEFAULT_WASTE_DIVERTED_KG = 4.0;
+
+/** Minimum weekly organic waste diverted in kilograms. */
+const MIN_WASTE_DIVERTED_KG = 0;
+
+/** Maximum weekly organic waste diverted in kilograms. */
+const MAX_WASTE_DIVERTED_KG = 100;
+
+/** Default active commute days per week. */
+const DEFAULT_ACTIVE_DAYS = 5;
+
+/** Minimum active commute days per week. */
+const MIN_ACTIVE_DAYS = 1;
+
+/** Maximum active commute days per week. */
+const MAX_ACTIVE_DAYS = 7;
+
+/** Number of skeleton lines shown during initial impact calculation. */
+const LOADING_SKELETON_LINES = 4;
+
+/** Decimal precision for daily CO2e values. */
+const DAILY_CO2E_DECIMALS = 2;
+
+/** Decimal precision for weekly and monthly CO2e values. */
+const PERIOD_CO2E_DECIMALS = 1;
+
+/** Rounded corner radius in pixels for top corners of bar chart columns. */
+const BAR_TOP_CORNER_RADIUS = 6;
+
+/** Recharts bar radius tuple [topLeft, topRight, bottomRight, bottomLeft]. */
+const BAR_CORNER_RADIUS: [number, number, number, number] = [
+  BAR_TOP_CORNER_RADIUS,
+  BAR_TOP_CORNER_RADIUS,
+  0,
+  0,
+];
+
+/**
+ * Available transport options for emission comparison dropdowns.
+ */
+interface CommuteOption {
+  value: CommuteChoice;
+  label: string;
+}
+
+/** Ordered list of Indian urban commute choices supported by the impact calculator. */
+const COMMUTE_OPTIONS: CommuteOption[] = [
   { value: "petrol_car_solo", label: "Private Petrol Car (Solo)" },
   { value: "diesel_car_solo", label: "Private Diesel Car (Solo)" },
   { value: "two_wheeler_petrol", label: "Petrol Two-Wheeler" },
@@ -23,18 +88,24 @@ const COMMUTE_OPTIONS: Array<{ value: CommuteChoice; label: string }> = [
   { value: "bicycle_or_walk", label: "Bicycle or Walk" },
 ];
 
-export function ImpactCalculatorPage() {
+/**
+ * Renders the Sustainable Lifestyle & Emission Impact Calculator page allowing households
+ * to model daily, weekly, monthly, and annual CO2-equivalent savings.
+ *
+ * @returns The rendered emission impact calculator page.
+ */
+export function ImpactCalculatorPage(): ReactElement {
   const [form, setForm] = useState<ImpactCalculatorRequest>({
-    round_trip_commute_km: 20,
+    round_trip_commute_km: DEFAULT_ROUND_TRIP_KM,
     current_commute: "petrol_car_solo",
     alternative_commute: "metro_rail",
-    daily_electricity_kwh_saved: 2.0,
-    weekly_organic_waste_kg_diverted_from_burning: 4.0,
-    active_days_per_week: 5,
+    daily_electricity_kwh_saved: DEFAULT_ELECTRICITY_SAVED_KWH,
+    weekly_organic_waste_kg_diverted_from_burning: DEFAULT_WASTE_DIVERTED_KG,
+    active_days_per_week: DEFAULT_ACTIVE_DAYS,
   });
 
   const [result, setResult] = useState<ImpactCalculatorResponse | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,8 +151,14 @@ export function ImpactCalculatorPage() {
       </div>
 
       {/* Inputs */}
-      <section className="card-surface p-6">
-        <h2 className="text-base font-bold text-slate-900">Compare Everyday Choices</h2>
+      <section
+        role="region"
+        aria-labelledby="impact-inputs-heading"
+        className="card-surface p-6"
+      >
+        <h2 id="impact-inputs-heading" className="text-base font-bold text-slate-900">
+          Compare Everyday Choices
+        </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="calc-current" className="block text-xs font-semibold text-slate-700">
@@ -93,7 +170,7 @@ export function ImpactCalculatorPage() {
               onChange={(e) =>
                 setForm({ ...form, current_commute: e.target.value as CommuteChoice })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               {COMMUTE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -113,7 +190,7 @@ export function ImpactCalculatorPage() {
               onChange={(e) =>
                 setForm({ ...form, alternative_commute: e.target.value as CommuteChoice })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               {COMMUTE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -130,16 +207,19 @@ export function ImpactCalculatorPage() {
             <input
               id="calc-km"
               type="number"
-              min={0}
-              max={200}
+              min={MIN_COMMUTE_KM}
+              max={MAX_COMMUTE_KM}
               value={form.round_trip_commute_km}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  round_trip_commute_km: Math.max(0, Math.min(200, Number(e.target.value) || 0)),
+                  round_trip_commute_km: Math.max(
+                    MIN_COMMUTE_KM,
+                    Math.min(MAX_COMMUTE_KM, Number(e.target.value) || MIN_COMMUTE_KM)
+                  ),
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             />
           </div>
 
@@ -150,16 +230,19 @@ export function ImpactCalculatorPage() {
             <input
               id="calc-days"
               type="number"
-              min={1}
-              max={7}
+              min={MIN_ACTIVE_DAYS}
+              max={MAX_ACTIVE_DAYS}
               value={form.active_days_per_week}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  active_days_per_week: Math.max(1, Math.min(7, Number(e.target.value) || 5)),
+                  active_days_per_week: Math.max(
+                    MIN_ACTIVE_DAYS,
+                    Math.min(MAX_ACTIVE_DAYS, Number(e.target.value) || DEFAULT_ACTIVE_DAYS)
+                  ),
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             />
           </div>
 
@@ -171,16 +254,22 @@ export function ImpactCalculatorPage() {
               id="calc-elec"
               type="number"
               step="0.5"
-              min={0}
-              max={50}
+              min={MIN_ELECTRICITY_SAVED_KWH}
+              max={MAX_ELECTRICITY_SAVED_KWH}
               value={form.daily_electricity_kwh_saved}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  daily_electricity_kwh_saved: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
+                  daily_electricity_kwh_saved: Math.max(
+                    MIN_ELECTRICITY_SAVED_KWH,
+                    Math.min(
+                      MAX_ELECTRICITY_SAVED_KWH,
+                      Number(e.target.value) || MIN_ELECTRICITY_SAVED_KWH
+                    )
+                  ),
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             />
           </div>
 
@@ -192,90 +281,114 @@ export function ImpactCalculatorPage() {
               id="calc-waste"
               type="number"
               step="0.5"
-              min={0}
-              max={100}
+              min={MIN_WASTE_DIVERTED_KG}
+              max={MAX_WASTE_DIVERTED_KG}
               value={form.weekly_organic_waste_kg_diverted_from_burning}
               onChange={(e) =>
                 setForm({
                   ...form,
                   weekly_organic_waste_kg_diverted_from_burning: Math.max(
-                    0,
-                    Math.min(100, Number(e.target.value) || 0)
+                    MIN_WASTE_DIVERTED_KG,
+                    Math.min(
+                      MAX_WASTE_DIVERTED_KG,
+                      Number(e.target.value) || MIN_WASTE_DIVERTED_KG
+                    )
                   ),
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             />
           </div>
         </div>
       </section>
 
-      {loading && !result && <LoadingCard lines={4} />}
+      {loading && !result && <LoadingCard lines={LOADING_SKELETON_LINES} />}
       {error && <ErrorState message={error} />}
 
       {result && (
-        <div className="space-y-6">
+        <div className="space-y-6" aria-live="polite">
           {/* Summary Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section
+            role="region"
+            aria-label="Estimated CO2e emission savings summary"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
             <div className="card-surface p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Daily CO2e Saved
               </p>
-              <p className="mt-2 text-3xl font-extrabold text-teal-700">
-                {result.daily.saved_kg_co2e.toFixed(2)}{" "}
-                <span className="text-sm font-semibold text-slate-500">kg</span>
+              <p className="mt-2 text-3xl font-extrabold text-teal-800">
+                {result.daily.saved_kg_co2e.toFixed(DAILY_CO2E_DECIMALS)}{" "}
+                <span className="text-sm font-semibold text-slate-600">kg</span>
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {result.daily.baseline_kg_co2e} → {result.daily.alternative_kg_co2e} kg CO2e
+              <p className="mt-1 text-xs text-slate-600">
+                {result.daily.baseline_kg_co2e} <span aria-hidden="true">→</span>
+                <span className="sr-only">reduced to</span> {result.daily.alternative_kg_co2e} kg
+                CO2e
               </p>
             </div>
 
             <div className="card-surface p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Weekly CO2e Saved
               </p>
-              <p className="mt-2 text-3xl font-extrabold text-teal-700">
-                {result.weekly.saved_kg_co2e.toFixed(1)}{" "}
-                <span className="text-sm font-semibold text-slate-500">kg</span>
+              <p className="mt-2 text-3xl font-extrabold text-teal-800">
+                {result.weekly.saved_kg_co2e.toFixed(PERIOD_CO2E_DECIMALS)}{" "}
+                <span className="text-sm font-semibold text-slate-600">kg</span>
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {result.weekly.baseline_kg_co2e} → {result.weekly.alternative_kg_co2e} kg CO2e
+              <p className="mt-1 text-xs text-slate-600">
+                {result.weekly.baseline_kg_co2e} <span aria-hidden="true">→</span>
+                <span className="sr-only">reduced to</span> {result.weekly.alternative_kg_co2e} kg
+                CO2e
               </p>
             </div>
 
             <div className="card-surface p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Monthly CO2e Saved
               </p>
-              <p className="mt-2 text-3xl font-extrabold text-teal-700">
-                {result.monthly.saved_kg_co2e.toFixed(1)}{" "}
-                <span className="text-sm font-semibold text-slate-500">kg</span>
+              <p className="mt-2 text-3xl font-extrabold text-teal-800">
+                {result.monthly.saved_kg_co2e.toFixed(PERIOD_CO2E_DECIMALS)}{" "}
+                <span className="text-sm font-semibold text-slate-600">kg</span>
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {result.monthly.baseline_kg_co2e} → {result.monthly.alternative_kg_co2e} kg CO2e
+              <p className="mt-1 text-xs text-slate-600">
+                {result.monthly.baseline_kg_co2e} <span aria-hidden="true">→</span>
+                <span className="sr-only">reduced to</span> {result.monthly.alternative_kg_co2e} kg
+                CO2e
               </p>
             </div>
 
             <div className="card-surface border-teal-200 bg-teal-50/50 p-5">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-800">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-900">
                 <Leaf className="h-4 w-4" aria-hidden="true" />
                 <span>Footprint Reduction</span>
               </div>
               <p className="mt-2 text-3xl font-extrabold text-slate-900">
                 {result.percent_reduction}%
               </p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-700">
                 ~{result.annual_projected_saved_kg_co2e} kg CO2e/year projected
               </p>
             </div>
-          </div>
+          </section>
 
           {/* Chart & Breakdown */}
           <div className="grid gap-6 lg:grid-cols-12">
-            <section className="card-surface p-5 lg:col-span-6">
-              <h3 className="text-base font-bold text-slate-900">
+            <section
+              role="region"
+              aria-labelledby="impact-chart-heading"
+              className="card-surface p-5 lg:col-span-6"
+            >
+              <h2 id="impact-chart-heading" className="text-base font-bold text-slate-900">
                 Baseline vs. Sustainable Alternative (kg CO2e)
-              </h3>
+              </h2>
+              <p className="sr-only">
+                Bar chart comparing baseline versus sustainable alternative emissions: Daily{" "}
+                {result.daily.baseline_kg_co2e} vs {result.daily.alternative_kg_co2e} kg CO2e;
+                Weekly {result.weekly.baseline_kg_co2e} vs {result.weekly.alternative_kg_co2e} kg
+                CO2e; Monthly {result.monthly.baseline_kg_co2e} vs{" "}
+                {result.monthly.alternative_kg_co2e} kg CO2e.
+              </p>
               <div className="mt-4 h-64 w-full" aria-label="Emission comparison bar chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
@@ -283,17 +396,23 @@ export function ImpactCalculatorPage() {
                     <XAxis dataKey="period" tick={{ fontSize: 12, fill: "#475569" }} />
                     <YAxis tick={{ fontSize: 12, fill: "#475569" }} />
                     <Tooltip />
-                    <Bar dataKey="Baseline" fill="#94a3b8" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="Sustainable" fill="#0d9488" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="Baseline" fill="#64748b" radius={BAR_CORNER_RADIUS} />
+                    <Bar dataKey="Sustainable" fill="#0f766e" radius={BAR_CORNER_RADIUS} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </section>
 
-            <section className="card-surface p-5 lg:col-span-6">
+            <section
+              role="region"
+              aria-labelledby="impact-breakdown-heading"
+              className="card-surface p-5 lg:col-span-6"
+            >
               <div className="flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-teal-600" aria-hidden="true" />
-                <h3 className="text-base font-bold text-slate-900">Activity Breakdown</h3>
+                <Calculator className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                <h2 id="impact-breakdown-heading" className="text-base font-bold text-slate-900">
+                  Activity Breakdown
+                </h2>
               </div>
               <div className="mt-4 space-y-3">
                 {result.breakdown.map((row) => (
@@ -303,8 +422,8 @@ export function ImpactCalculatorPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-bold text-slate-900">{row.category}</p>
-                      <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-900">
-                        Saves {row.daily_saved_kg.toFixed(2)} kg/day
+                      <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-950">
+                        Saves {row.daily_saved_kg.toFixed(DAILY_CO2E_DECIMALS)} kg/day
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600">{row.notes}</p>
@@ -315,10 +434,14 @@ export function ImpactCalculatorPage() {
           </div>
 
           {/* Transparency & Assumptions */}
-          <section className="card-surface p-6">
-            <h3 className="text-base font-bold text-slate-900">
+          <section
+            role="region"
+            aria-labelledby="impact-assumptions-heading"
+            className="card-surface p-6"
+          >
+            <h2 id="impact-assumptions-heading" className="text-base font-bold text-slate-900">
               How This Helps &amp; Calculation Assumptions
-            </h3>
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-700">
               {result.environmental_explanation}
             </p>
@@ -328,7 +451,7 @@ export function ImpactCalculatorPage() {
               ))}
             </ul>
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-800" aria-hidden="true" />
               <span>{result.city_aqi_disclaimer}</span>
             </div>
           </section>
@@ -337,4 +460,3 @@ export function ImpactCalculatorPage() {
     </div>
   );
 }
-

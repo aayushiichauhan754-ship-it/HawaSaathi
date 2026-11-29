@@ -9,26 +9,40 @@
     color: #0f172a;
   }
 
-  /* Accessible visible focus rings across interactive elements */
+  /* Accessible visible focus rings across all interactive elements */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
-    outline: 2px solid #0d9488;
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #0f766e;
     outline-offset: 2px;
   }
+}
+
+/* Screen-reader only utility for assistive technology announcements */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 .card-surface {
   @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
 }
 
+/* Uses teal-700 (#0f766e) for >= 4.5:1 WCAG AA contrast with white text */
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 .btn-secondary {
   @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60;
 }
-

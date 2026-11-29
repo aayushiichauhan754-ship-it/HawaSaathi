@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { CheckSquare, Home, Info, ShieldAlert, Square } from "lucide-react";
 import { api } from "../services/api";
 import type {
@@ -10,23 +10,45 @@ import { ErrorState } from "../components/common/ErrorState";
 import { LoadingCard } from "../components/common/LoadingCard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 
-interface IndoorAssistantPageProps {
+/** Default approximate room floor area in square feet. */
+const DEFAULT_ROOM_SIZE_SQFT = 180;
+
+/** Minimum allowed room floor area in square feet. */
+const MIN_ROOM_SIZE_SQFT = 40;
+
+/** Maximum allowed room floor area in square feet. */
+const MAX_ROOM_SIZE_SQFT = 3000;
+
+/** Number of skeleton lines displayed while indoor assessment is loading. */
+const LOADING_SKELETON_LINES = 4;
+
+/**
+ * Props accepted by the `IndoorAssistantPage` component.
+ */
+export interface IndoorAssistantPageProps {
   snapshot: AirQualitySnapshot | null;
 }
 
-export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
+/**
+ * Renders the Indoor Air Quality Intelligence page allowing users to configure room
+ * characteristics, review qualitative risk drivers, and track an improvement checklist.
+ *
+ * @param props - Latest outdoor air-quality snapshot used to calibrate ventilation advice.
+ * @returns The rendered indoor air quality assistant page.
+ */
+export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps): ReactElement {
   const [form, setForm] = useState<IndoorAssessmentRequest>({
     room_type: "living_room",
     cooking_practice: "lpg_with_exhaust",
     ventilation: "cross_ventilation_windows",
     indoor_smoke_source: "none",
     filtration: "none",
-    room_size_sqft: 180,
+    room_size_sqft: DEFAULT_ROOM_SIZE_SQFT,
     outdoor_indian_aqi: snapshot?.indian_aqi ?? null,
   });
 
   const [assessment, setAssessment] = useState<IndoorAssessmentResponse | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useLocalStorage<string[]>(
     "hawasaathi_indoor_checklist",
@@ -50,7 +72,13 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
       .finally(() => setLoading(false));
   }, [form]);
 
-  const toggleChecklist = (id: string) => {
+  /**
+   * Toggles completion state for a room improvement checklist item in local storage.
+   *
+   * @param id - Unique identifier of the indoor action item.
+   * @returns Nothing.
+   */
+  const toggleChecklist = (id: string): void => {
     setCompletedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -69,8 +97,14 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
       </div>
 
       {/* Room Profile Selector */}
-      <section className="card-surface p-6">
-        <h2 className="text-base font-bold text-slate-900">Configure Your Room &amp; Habits</h2>
+      <section
+        role="region"
+        aria-labelledby="indoor-profile-heading"
+        className="card-surface p-6"
+      >
+        <h2 id="indoor-profile-heading" className="text-base font-bold text-slate-900">
+          Configure Your Room &amp; Habits
+        </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="indoor-room" className="block text-xs font-semibold text-slate-700">
@@ -82,7 +116,7 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
               onChange={(e) =>
                 setForm({ ...form, room_type: e.target.value as IndoorAssessmentRequest["room_type"] })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               <option value="living_room">Living Room</option>
               <option value="bedroom">Bedroom</option>
@@ -105,7 +139,7 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
                   cooking_practice: e.target.value as IndoorAssessmentRequest["cooking_practice"],
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               <option value="lpg_with_exhaust">LPG Stove with Chimney / Exhaust</option>
               <option value="lpg_without_exhaust">LPG Stove without Exhaust</option>
@@ -128,7 +162,7 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
                   ventilation: e.target.value as IndoorAssessmentRequest["ventilation"],
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               <option value="cross_ventilation_windows">Cross-Ventilation Windows</option>
               <option value="single_window_only">Single Window Only</option>
@@ -151,7 +185,7 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
                   indoor_smoke_source: e.target.value as IndoorAssessmentRequest["indoor_smoke_source"],
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               <option value="none">None</option>
               <option value="incense_dhoop_diya">Agarbatti / Dhoop / Diya</option>
@@ -174,7 +208,7 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
                   filtration: e.target.value as IndoorAssessmentRequest["filtration"],
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             >
               <option value="none">No Purifier</option>
               <option value="hepa_air_purifier">True-HEPA Air Purifier</option>
@@ -190,73 +224,90 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
             <input
               id="indoor-size"
               type="number"
-              min={40}
-              max={3000}
-              value={form.room_size_sqft ?? 180}
+              min={MIN_ROOM_SIZE_SQFT}
+              max={MAX_ROOM_SIZE_SQFT}
+              value={form.room_size_sqft ?? DEFAULT_ROOM_SIZE_SQFT}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  room_size_sqft: Math.max(40, Math.min(3000, Number(e.target.value) || 180)),
+                  room_size_sqft: Math.max(
+                    MIN_ROOM_SIZE_SQFT,
+                    Math.min(MAX_ROOM_SIZE_SQFT, Number(e.target.value) || DEFAULT_ROOM_SIZE_SQFT)
+                  ),
                 })
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900"
             />
           </div>
         </div>
       </section>
 
-      {loading && <LoadingCard lines={4} />}
+      {loading && <LoadingCard lines={LOADING_SKELETON_LINES} />}
       {error && <ErrorState message={error} />}
 
       {assessment && !loading && (
-        <div className="space-y-6">
+        <div className="space-y-6" aria-live="polite">
           {/* Risk Tier & Ventilation Timing */}
           <div className="grid gap-4 lg:grid-cols-12">
-            <div className="card-surface p-5 lg:col-span-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <Home className="h-4 w-4 text-teal-600" aria-hidden="true" />
+            <section
+              role="region"
+              aria-labelledby="indoor-assessment-heading"
+              className="card-surface p-5 lg:col-span-5"
+            >
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+                <Home className="h-4 w-4 text-teal-700" aria-hidden="true" />
                 <span>Qualitative Assessment</span>
               </div>
-              <p className="mt-2 text-xl font-extrabold text-slate-900">{assessment.risk_tier}</p>
-              <p className="mt-2 text-sm text-slate-600">{assessment.summary}</p>
+              <h2 id="indoor-assessment-heading" className="mt-2 text-xl font-extrabold text-slate-900">
+                {assessment.risk_tier}
+              </h2>
+              <p className="mt-2 text-sm text-slate-700">{assessment.summary}</p>
               <div className="mt-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Identified Indoor Drivers
-                </p>
+                </h3>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-700">
                   {assessment.identified_sources.map((src, i) => (
                     <li key={i}>{src}</li>
                   ))}
                 </ul>
               </div>
-            </div>
+            </section>
 
-            <div className="card-surface border-teal-200 bg-teal-50/50 p-5 lg:col-span-7">
-              <h3 className="text-base font-bold text-slate-900">
+            <section
+              role="region"
+              aria-labelledby="indoor-ventilation-heading"
+              className="card-surface border-teal-200 bg-teal-50/50 p-5 lg:col-span-7"
+            >
+              <h2 id="indoor-ventilation-heading" className="text-base font-bold text-slate-900">
                 Outdoor-Aware Ventilation Guidance
-              </h3>
+              </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-700">
                 {assessment.ventilation_timing_advice}
               </p>
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{assessment.measurement_disclaimer}</span>
               </div>
-            </div>
+            </section>
           </div>
 
           {/* Interactive Checklist */}
-          <section className="card-surface p-6">
+          <section
+            role="region"
+            aria-labelledby="indoor-checklist-heading"
+            className="card-surface p-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h2 id="indoor-checklist-heading" className="text-base font-bold text-slate-900">
                   Interactive Room Improvement Checklist
-                </h3>
-                <p className="text-xs text-slate-500">
+                </h2>
+                <p className="text-xs text-slate-600">
                   Tick completed improvements—your progress is saved locally in your browser.
                 </p>
               </div>
-              <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800">
+              <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-900">
                 {assessment.checklist.filter((item) => completedIds.includes(item.id)).length} /{" "}
                 {assessment.checklist.length} Completed
               </span>
@@ -269,7 +320,7 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
                   <div
                     key={item.id}
                     className={`rounded-xl border p-4 transition ${
-                      done ? "border-teal-200 bg-teal-50/40" : "border-slate-200 bg-white"
+                      done ? "border-teal-300 bg-teal-50/40" : "border-slate-200 bg-white"
                     }`}
                   >
                     <button
@@ -279,25 +330,34 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
                       aria-pressed={done}
                     >
                       {done ? (
-                        <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-teal-600" aria-hidden="true" />
+                        <CheckSquare
+                          className="mt-0.5 h-5 w-5 shrink-0 text-teal-700"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <Square className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+                        <Square
+                          className="mt-0.5 h-5 w-5 shrink-0 text-slate-500"
+                          aria-hidden="true"
+                        />
                       )}
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span
                             className={`text-sm font-bold ${
-                              done ? "text-teal-900 line-through" : "text-slate-900"
+                              done ? "text-teal-950 line-through" : "text-slate-900"
                             }`}
                           >
+                            <span className="sr-only">
+                              {done ? "Completed: " : "Not completed: "}
+                            </span>
                             {item.title}
                           </span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-700">
                             {item.priority.replace("_", " ")}
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-slate-700">{item.action_step}</p>
-                        <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-slate-500">
+                        <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-slate-600">
                           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>
                             <strong>Why it matters:</strong> {item.why_it_matters}
@@ -315,4 +375,3 @@ export function IndoorAssistantPage({ snapshot }: IndoorAssistantPageProps) {
     </div>
   );
 }
-

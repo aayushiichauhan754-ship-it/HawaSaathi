@@ -1,9 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 
+/**
+ * Synchronizes a React state value with `window.localStorage`, falling back
+ * gracefully when storage is unavailable or contains malformed JSON.
+ *
+ * @typeParam T - Serializable value type stored under `key`.
+ * @param key - LocalStorage key name.
+ * @param initialValue - Fallback value used when no valid stored entry exists.
+ * @returns A tuple containing the current state value and its React state setter.
+ */
 export function useLocalStorage<T>(
   key: string,
   initialValue: T
-): [T, (val: T | ((prev: T) => T)) => void] {
+): [T, Dispatch<SetStateAction<T>>] {
   const [stored, setStored] = useState<T>(() => {
     try {
       const raw = window.localStorage.getItem(key);
@@ -23,4 +32,3 @@ export function useLocalStorage<T>(
 
   return [stored, setStored];
 }
-

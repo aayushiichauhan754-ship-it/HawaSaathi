@@ -1,3 +1,6 @@
+/**
+ * Identifiers for top-level application pages rendered within the AppShell.
+ */
 export type PageId =
   | "landing"
   | "dashboard"
@@ -8,6 +11,9 @@ export type PageId =
   | "community"
   | "settings";
 
+/**
+ * Semantic tone keys mapped to Indian National AQI (NAQI) severity categories.
+ */
 export type AqiBadgeTone =
   | "good"
   | "satisfactory"
@@ -17,6 +23,9 @@ export type AqiBadgeTone =
   | "severe"
   | "neutral";
 
+/**
+ * Geographic location metadata for an Indian city or user-selected coordinates.
+ */
 export interface LocationResult {
   name: string;
   state?: string | null;
@@ -28,6 +37,9 @@ export interface LocationResult {
   population?: number | null;
 }
 
+/**
+ * Measured or estimated ambient pollutant concentrations.
+ */
 export interface PollutantReadings {
   pm2_5: number | null;
   pm10: number | null;
@@ -36,12 +48,18 @@ export interface PollutantReadings {
   co: number | null;
 }
 
+/**
+ * Local meteorological conditions influencing pollutant dispersion.
+ */
 export interface WeatherReadings {
   temperature_c: number | null;
   humidity_pct: number | null;
   wind_speed_kmh: number | null;
 }
 
+/**
+ * Single hourly forecast entry for air quality and meteorological parameters.
+ */
 export interface HourlyForecastPoint {
   time: string;
   indian_aqi: number | null;
@@ -56,6 +74,9 @@ export interface HourlyForecastPoint {
   wind_speed_kmh: number | null;
 }
 
+/**
+ * Categorized Indian NAQI metadata including display color, guidance, and driver.
+ */
 export interface AqiCategoryInfo {
   category: string;
   color_hex: string;
@@ -65,6 +86,9 @@ export interface AqiCategoryInfo {
   dominant_pollutant?: string | null;
 }
 
+/**
+ * Rule-based threshold alert triggered by current or forecasted pollution levels.
+ */
 export interface SmartAlert {
   id: string;
   severity: "info" | "advisory" | "warning" | "critical";
@@ -77,6 +101,9 @@ export interface SmartAlert {
   time_window?: string | null;
 }
 
+/**
+ * Snapshot from an official CPCB ground monitoring station when available.
+ */
 export interface CpcbStationSnapshot {
   station_name: string;
   city: string;
@@ -87,6 +114,9 @@ export interface CpcbStationSnapshot {
   source_label: string;
 }
 
+/**
+ * Transparency metadata explaining the origin and freshness of air-quality data.
+ */
 export interface DataProvenance {
   source_type: "model_estimate" | "official_cpcb" | "hybrid" | "demo_snapshot" | "unavailable";
   primary_provider: string;
@@ -98,6 +128,9 @@ export interface DataProvenance {
   limitations_note: string;
 }
 
+/**
+ * Complete air-quality and weather response returned for a selected location.
+ */
 export interface AirQualitySnapshot {
   status: "ok" | "unavailable";
   error_message?: string | null;
@@ -116,12 +149,18 @@ export interface AirQualitySnapshot {
   peak_pollution_window?: string | null;
 }
 
+/**
+ * Primary daily occupational or household role used to tailor routine guidance.
+ */
 export type UserRole =
   | "working_professional"
   | "student"
   | "homemaker"
   | "outdoor_worker";
 
+/**
+ * Primary commuting mode used in routine planning.
+ */
 export type CommuteMode =
   | "private_car"
   | "two_wheeler"
@@ -131,8 +170,14 @@ export type CommuteMode =
   | "walk_or_cycle"
   | "work_from_home";
 
+/**
+ * User preference balance between outdoor and indoor daily activities.
+ */
 export type ActivityPreference = "outdoor_focused" | "balanced" | "mostly_indoor";
 
+/**
+ * Persisted user profile driving personalized routine and assistant responses.
+ */
 export interface RoutinePreferences {
   role: UserRole;
   commute_mode: CommuteMode;
@@ -142,6 +187,46 @@ export interface RoutinePreferences {
   sensitive_household_members: boolean;
 }
 
+/**
+ * Household demographic group used for tailored vulnerability advisories.
+ */
+export type FamilyGroupKey = "child" | "elderly" | "pregnant" | "outdoor_commuter";
+
+/**
+ * Respiratory or cardiovascular sensitivity categories configured in household settings.
+ */
+export type HealthConditionId =
+  | "asthma"
+  | "heart_disease"
+  | "copd_bronchitis"
+  | "allergic_rhinitis"
+  | "none";
+
+/**
+ * In-app threshold and seasonal advisory notification preferences.
+ */
+export interface NotificationPreferences {
+  aqiAlertThreshold: 100 | 200 | 300 | 400;
+  morningCommuteAdvisory: boolean;
+  schoolOutdoorAlerts: boolean;
+  seasonalSmogWarnings: boolean;
+  inAppSoundBanner: boolean;
+}
+
+/**
+ * Locally persisted household member, health sensitivity, and alert profile.
+ */
+export interface HouseholdProfileSettings {
+  familyGroups: FamilyGroupKey[];
+  childrenCount: number;
+  elderlyCount: number;
+  healthConditions: HealthConditionId[];
+  notifications: NotificationPreferences;
+}
+
+/**
+ * Actionable recommendation block for a specific part of the day.
+ */
 export interface RoutineRecommendationItem {
   time_block: "Morning" | "Afternoon" | "Evening";
   recommended_window: string;
@@ -152,6 +237,9 @@ export interface RoutineRecommendationItem {
   confidence_and_limitations: string;
 }
 
+/**
+ * Personalized daily routine plan generated by AI or rule-based fallback.
+ */
 export interface RoutinePlanResponse {
   city_name: string;
   indian_aqi: number | null;
@@ -165,6 +253,9 @@ export interface RoutinePlanResponse {
   disclaimer: string;
 }
 
+/**
+ * Input configuration for evaluating household indoor air quality drivers.
+ */
 export interface IndoorAssessmentRequest {
   room_type: "living_room" | "bedroom" | "kitchen" | "home_office" | "kids_room";
   cooking_practice:
@@ -194,6 +285,9 @@ export interface IndoorAssessmentRequest {
   outdoor_indian_aqi?: number | null;
 }
 
+/**
+ * Individual room improvement action item in the indoor air checklist.
+ */
 export interface IndoorActionItem {
   id: string;
   title: string;
@@ -203,6 +297,9 @@ export interface IndoorActionItem {
   why_it_matters: string;
 }
 
+/**
+ * Qualitative indoor air assessment result and actionable checklist.
+ */
 export interface IndoorAssessmentResponse {
   risk_tier: string;
   summary: string;
@@ -212,6 +309,9 @@ export interface IndoorAssessmentResponse {
   measurement_disclaimer: string;
 }
 
+/**
+ * Supported transport modes for emission impact comparison.
+ */
 export type CommuteChoice =
   | "petrol_car_solo"
   | "diesel_car_solo"
@@ -224,6 +324,9 @@ export type CommuteChoice =
   | "ev_two_wheeler"
   | "bicycle_or_walk";
 
+/**
+ * Request payload for calculating household CO2e emission savings.
+ */
 export interface ImpactCalculatorRequest {
   round_trip_commute_km: number;
   current_commute: CommuteChoice;
@@ -233,12 +336,18 @@ export interface ImpactCalculatorRequest {
   active_days_per_week: number;
 }
 
+/**
+ * Baseline, alternative, and saved CO2e emissions over a specific time period.
+ */
 export interface PeriodImpact {
   baseline_kg_co2e: number;
   alternative_kg_co2e: number;
   saved_kg_co2e: number;
 }
 
+/**
+ * Per-category daily emission savings breakdown entry.
+ */
 export interface BreakdownRow {
   category: string;
   daily_baseline_kg: number;
@@ -247,6 +356,9 @@ export interface BreakdownRow {
   notes: string;
 }
 
+/**
+ * Full emission impact analysis across daily, weekly, monthly, and annual horizons.
+ */
 export interface ImpactCalculatorResponse {
   daily: PeriodImpact;
   weekly: PeriodImpact;
@@ -260,6 +372,9 @@ export interface ImpactCalculatorResponse {
   city_aqi_disclaimer: string;
 }
 
+/**
+ * Structured recommendation card returned by the AI chat companion.
+ */
 export interface RecommendationCard {
   title: string;
   action_steps: string[];
@@ -267,6 +382,9 @@ export interface RecommendationCard {
   confidence: "High" | "Moderate" | "Limited";
 }
 
+/**
+ * Conversational response payload from the HawaSaathi AI assistant.
+ */
 export interface ChatResponse {
   reply: string;
   cards: RecommendationCard[];
@@ -279,6 +397,9 @@ export interface ChatResponse {
   context_data_source: string;
 }
 
+/**
+ * Weekly sustainability pledge presented in the Community Action Center.
+ */
 export interface CommunityChallenge {
   id: string;
   title: string;
@@ -289,6 +410,9 @@ export interface CommunityChallenge {
   difficulty: "Easy" | "Moderate" | "High Impact";
 }
 
+/**
+ * Illustrative neighborhood metric displayed alongside transparency notes.
+ */
 export interface SampleCommunityMetric {
   label: string;
   value: string;
@@ -296,6 +420,9 @@ export interface SampleCommunityMetric {
   note: string;
 }
 
+/**
+ * Community Action Center overview payload containing challenges and benchmarks.
+ */
 export interface CommunityOverviewResponse {
   challenges: CommunityChallenge[];
   sample_benchmarks: SampleCommunityMetric[];
@@ -303,6 +430,9 @@ export interface CommunityOverviewResponse {
   real_aggregate_participants: number;
 }
 
+/**
+ * Backend service health and external integration readiness status.
+ */
 export interface HealthStatus {
   status: string;
   service: string;
@@ -310,4 +440,3 @@ export interface HealthStatus {
   gemini_configured: boolean;
   cpcb_configured: boolean;
 }
-
